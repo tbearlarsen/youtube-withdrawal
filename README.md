@@ -143,7 +143,7 @@ docker compose up -d --build
 |---|---|---|---|
 | `TA_API_KEY` | Yes | — | TubeArchivist API key. Find it in TubeArchivist → Settings → User. |
 | `TA_URL` | No | `http://tubearchivist:8000` | URL used by the app server to reach TubeArchivist (server-to-server). |
-| `NTFY_URL` / `NTFY_TOPIC` / `NTFY_TOKEN` | No | — | ntfy server, topic and access token for YouTube history sync alerts. Unset = no alerts. |
+| `HERMES_EVENTS_URL` / `HERMES_EVENTS_TOKEN` | No | — | Hermes webhook and its token for YouTube history sync alerts. Unset = no alerts. |
 | `TA_PUBLIC_URL` | No | same as `TA_URL` | Browser-facing URL for the "Open TubeArchivist" link in Settings. Set this when `TA_URL` is a Docker-internal address (e.g. `http://tubearchivist:8000`) that your browser can't reach. |
 
 ### In-app settings
@@ -255,7 +255,7 @@ Optional. Marks every downloaded video as watched in your own YouTube account, s
 1. In a **private** browser window, log into YouTube, open `https://www.youtube.com/robots.txt`, export the youtube.com cookies in Netscape format, then close the window. YouTube rotates cookies in any session that stays open.
 2. Save the export as `secrets/youtube-cookies.txt` next to `compose.yaml` (the compose file mounts `./secrets` to `/app/secrets`).
 
-New downloads are marked within about 30 minutes. Videos already in the library are backfilled at about one an hour, 08:00–23:00 (Europe/Copenhagen). This uses `yt-dlp --mark-watched` with a PO token from TubeArchivist's `bgutil-provider`. YouTube's refreshed session cookies are written back into the file after each run. Progress and the last error show under **Settings → YouTube History**. Set `NTFY_*` to get a push when it starts failing, for example when the cookie expires. Delete the cookie file to turn the feature off.
+New downloads are marked within about 30 minutes. Videos already in the library are backfilled at about one an hour, 08:00–23:00 (Europe/Copenhagen). This uses `yt-dlp --mark-watched` with a PO token from TubeArchivist's `bgutil-provider`. YouTube's refreshed session cookies are written back into the file after each run. Progress and the last error show under **Settings → YouTube History**. Set `HERMES_EVENTS_*` to get an alert when it starts failing, for example when the cookie expires. Delete the cookie file to turn the feature off.
 
 YouTube doesn't offer this officially: yt-dlp sends the same playback pings as YouTube's player. yt-dlp's docs warn that automating a logged-in account carries some risk of the account being flagged, so the pacing is deliberately slow.
 
