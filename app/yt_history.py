@@ -37,7 +37,7 @@ NEW_GAP = (60, 180)                   # seconds between consecutive new-video ma
 BACKLOG_MIN_GAP = 55 * 60             # seconds between backlog marks
 ACTIVE_HOURS = (8, 23)                # local hours when backlog marks may run
 MAX_ATTEMPTS = 3                      # per video, before it's skipped
-ALERT_AFTER = 3                       # consecutive failed runs before an ntfy alert
+ALERT_AFTER = 3                       # consecutive failed runs before an alert
 YTDLP_UPDATE_EVERY = 24 * 3600
 
 # yt-dlp messages that mean the video itself can't be watched — skip it, don't alert
@@ -137,18 +137,18 @@ async def _ytdlp_mark(video_id: str) -> tuple[bool, str]:
     return ok, tail
 
 
-async def _notify(title: str, message: str, priority: str = "default") -> None:
-    if not (settings.ntfy_url and settings.ntfy_topic):
+async def _notify(title: str, message: str) -> None:
+    """Report to the Hermes `events` webhook (home-server, ct105 config)."""
+    if not (settings.hermes_events_url and settings.hermes_events_token):
         return
-    headers = {"Title": title, "Tags": "tv", "Priority": priority}
-    if settings.ntfy_token:
-        headers["Authorization"] = f"Bearer {settings.ntfy_token}"
     try:
         async with httpx.AsyncClient(timeout=15) as c:
-            await c.post(f"{settings.ntfy_url.rstrip('/')}/{settings.ntfy_topic}",
-                         content=message.encode(), headers=headers)
+            r = await c.post(settings.hermes_events_url,
+                             headers={"X-Gitlab-Token": settings.hermes_events_token},
+                             json={"source": "youtube-withdrawal", "title": title, "message": message})
+            r.raise_for_status()
     except Exception as e:
-        print(f"[yt-history] ntfy failed: {e}", file=sys.stderr)
+        print(f"[yt-history] alert failed: {e}", file=sys.stderr)
 
 
 async def mark_one(video: dict, data: dict) -> bool:
@@ -194,8 +194,7 @@ async def mark_one(video: dict, data: dict) -> bool:
                 if _LOGGED_OUT.search(tail) or "did not find logged-in" in tail
                 else "See the Settings page (YouTube History) for the last error.")
         await _notify("YouTube history sync failing",
-                      f"{data['consecutive_failures']} failed runs in a row. {hint}\n\n{tail[-600:]}",
-                      priority="high")
+                      f"{data['consecutive_failures']} failed runs in a row. {hint}\n\n{tail[-600:]}")
         data["alerted"] = True
     _save(data)
     return False
